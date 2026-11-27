@@ -40,7 +40,8 @@ Forza ──UDP :9999──▶ Go server ──SSE /telemetry──▶ browser H
 
 - `telemetry.go`: the packet layout as a Go struct.
 - `main.go`: decodes each UDP packet, serves the HUD from `web/`, and streams the latest packet as JSON over Server-Sent Events.
-- `web/`: the prebuilt dashboard.
+- `frontend/`: the dashboard source, a React + TypeScript app built with Vite.
+- `web/`: the production build of `frontend/`, served by the Go server. It's committed so you can run the project with Go alone.
 
 ## Run it
 
@@ -56,9 +57,28 @@ Forza ──UDP :9999──▶ Go server ──SSE /telemetry──▶ browser H
 
 Without the game running, the HUD runs a built-in simulator (W/S to drive, A/D to steer, M to switch Street/Race).
 
+## Editing the dashboard
+
+You only need Node.js if you want to change the HUD. With [Node.js](https://nodejs.org) installed:
+
+```
+cd frontend
+npm install
+npm run dev      # live preview at http://localhost:5173 (start go run . too for live data)
+npm run build    # rebuilds the dashboard into ../web
+```
+
 ## Tech Stack
 
-* **Go**
+**Backend**
+* **Go**: standard library only (UDP decoding, HTTP server, Server-Sent Events)
+
+**Frontend**
+* **React 19**: UI components
+* **TypeScript**
+* **Vite**: dev server and build tool
+* **Motion**: animations
+* **Saira**: typeface, via Fontsource
 
 ## Status
 

@@ -29,6 +29,8 @@ func telemetryHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Content-Type", "text/event-stream")
 	w.Header().Set("Cache-Control", "no-cache")
+	// Let the Vite dev server (npm run dev) read the stream; no other sites
+	w.Header().Set("Access-Control-Allow-Origin", "http://localhost:5173")
 
 	ticker := time.NewTicker(time.Second / 60)
 	defer ticker.Stop()

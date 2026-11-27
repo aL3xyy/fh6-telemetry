@@ -1,0 +1,548 @@
+/* ------------------------------------------------------------------
+   Tokens. Registered so the browser can interpolate them between modes.
+------------------------------------------------------------------- */
+@property --accent { syntax: "<color>"; inherits: true; initial-value: #8ec5ff; }
+@property --face-hi { syntax: "<color>"; inherits: true; initial-value: #0e141c; }
+@property --red { syntax: "<number>"; inherits: true; initial-value: 0; }
+
+:root {
+  --ink: #eceae4;          /* platinum: needles, numerals */
+  --ink-2: rgb(236 234 228 / 0.64);
+  --ink-3: rgb(236 234 228 / 0.38);
+  --ink-4: rgb(236 234 228 / 0.1);
+  --redline: #ff3b30;
+  --go: #4fdc85;
+  --accent: #8ec5ff;       /* street: cool cabin light */
+  --face-hi: #0e141c;
+  --font: "Saira Variable", system-ui, sans-serif;
+  color-scheme: dark;
+}
+
+[data-mode="race"] {
+  --accent: #ffb800;       /* race: giallo */
+  --face-hi: #150f03;
+}
+
+* { box-sizing: border-box; }
+
+html, body, #root { height: 100%; }
+
+body {
+  margin: 0;
+  background: #000;
+  color: var(--ink);
+  font-family: var(--font);
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+}
+
+.app {
+  min-height: 100dvh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  padding: 16px;
+  gap: 14px;
+  transition: --accent 0.9s ease, --face-hi 0.9s ease;
+}
+
+/* ------------------------------------------------------------------
+   Stage: a fixed 1600×600 cluster, scaled to fit
+------------------------------------------------------------------- */
+.fit { position: relative; flex: 1; min-height: 0; }
+
+.stage {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 1600px;
+  height: 600px;
+  border-radius: 30px;
+  overflow: hidden;
+  background: #000;
+  transform-origin: 50% 50%;
+  transition: --accent 0.9s ease, --face-hi 0.9s ease;
+  font-variant-numeric: tabular-nums;
+}
+
+.layer, .persist, .race-side { position: absolute; inset: 0; }
+.race-side { pointer-events: none; }
+
+.anchor { position: absolute; left: 0; top: 0; }
+.anchor > * { translate: -50% -50%; }
+
+.glass {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(178deg, rgb(255 255 255 / 0.045), transparent 26%);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.06);
+}
+
+.glass-bloom {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: var(--red);
+  background: radial-gradient(420px 420px at 330px 300px, rgb(255 59 48 / 0.26), transparent 70%);
+}
+[data-mode="race"] .glass-bloom {
+  background:
+    radial-gradient(700px 260px at 1250px 110px, rgb(255 59 48 / 0.3), transparent 70%),
+    radial-gradient(1400px 500px at 800px 640px, rgb(255 59 48 / 0.08), transparent 70%);
+}
+
+.sheen {
+  position: absolute;
+  top: -20%;
+  left: 0;
+  width: 420px;
+  height: 140%;
+  pointer-events: none;
+  background: linear-gradient(100deg, transparent 20%, rgb(255 255 255 / 0.075) 50%, transparent 80%);
+  transform: skewX(-14deg);
+}
+
+/* ------------------------------------------------------------------
+   Intro: "Ready to race"
+------------------------------------------------------------------- */
+.intro {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+.intro h1 {
+  margin: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 0.18em;
+  font-size: 150px;
+  line-height: 0.9;
+  font-style: italic;
+  font-weight: 900;
+  font-stretch: 62%;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+.intro-word { display: inline-block; transform-origin: 50% 60%; }
+.intro-word.small { font-size: 0.5em; font-weight: 700; color: var(--accent); }
+.intro-rule {
+  display: block;
+  width: 560px;
+  height: 6px;
+  margin-top: 22px;
+  background: var(--redline);
+  transform-origin: left;
+  transform: skewX(-24deg);
+}
+
+/* ------------------------------------------------------------------
+   Street: twin dials
+------------------------------------------------------------------- */
+.dial-wrap { position: absolute; top: 30px; width: 540px; height: 540px; }
+.dial-wrap-rpm { left: 60px; }
+.dial-wrap-speed { left: 1000px; }
+
+.dial { width: 100%; height: 100%; overflow: visible; display: block; }
+
+.dial .bezel {
+  stroke-dasharray: 1 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset 1.6s cubic-bezier(0.22, 1, 0.36, 1) 0.15s;
+}
+.dial-wrap.lit .bezel { stroke-dashoffset: 0; }
+
+.dial .track { fill: none; stroke: rgb(255 255 255 / 0.07); stroke-width: 2; }
+
+.dial .progress-glow {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 7;
+  stroke-linecap: round;
+  opacity: 0.55;
+  stroke-dasharray: 0 1;
+}
+.dial-rpm .progress-glow {
+  stroke: color-mix(in oklab, var(--accent), var(--redline) calc(var(--red) * 100%));
+  opacity: calc(0.55 + var(--red) * 0.4);
+}
+
+.tick {
+  stroke: rgb(236 234 228 / 0.26);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  transition: stroke 0.35s ease;
+}
+.tick.major { stroke: rgb(236 234 228 / 0.62); stroke-width: 2.8; }
+.tick.lit { stroke: var(--accent); transition-duration: 0s; }
+.tick.major.lit { stroke: var(--ink); }
+.tick.red { stroke: rgb(255 59 48 / 0.5); }
+.tick.red.lit { stroke: var(--redline); }
+
+.labels text {
+  fill: rgb(236 234 228 / 0.74);
+  font-size: 23px;
+  font-weight: 400;
+  font-stretch: 112%;
+}
+.labels text.red { fill: var(--redline); }
+
+.dial .unit { fill: var(--ink-3); font-size: 14px; font-stretch: 112%; letter-spacing: 0.04em; }
+
+.needle { fill: var(--ink); }
+.needle-glow { fill: var(--accent); opacity: 0.85; }
+.dial-rpm .needle { fill: color-mix(in oklab, var(--ink), var(--redline) calc(var(--red) * 100%)); }
+.dial-rpm .needle-glow { fill: color-mix(in oklab, var(--accent), var(--redline) calc(var(--red) * 100%)); }
+
+.redzone { fill: none; stroke: var(--redline); stroke-width: 5; opacity: calc(0.4 + var(--red) * 0.6); }
+.redzone-bloom { fill: none; stroke: var(--redline); stroke-width: 16; opacity: calc(var(--red) * 0.85); }
+
+.street-center { position: absolute; inset: 0; pointer-events: none; }
+
+.s-clock {
+  position: absolute;
+  left: 800px;
+  top: 74px;
+  translate: -50% 0;
+  font-size: 28px;
+  font-weight: 400;
+  font-stretch: 112%;
+  color: var(--ink-2);
+}
+
+.s-info {
+  position: absolute;
+  left: 800px;
+  top: 494px;
+  translate: -50% 0;
+  margin: 0;
+  display: flex;
+  gap: 64px;
+}
+.s-info div { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.s-info dt { font-size: 15px; color: var(--ink-3); font-stretch: 110%; }
+.s-info dd { margin: 0; font-size: 24px; color: var(--ink-2); font-stretch: 110%; }
+
+/* ------------------------------------------------------------------
+   Shared readouts: letterforms morph per mode
+------------------------------------------------------------------- */
+.ro {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.ro .num,
+.gear-main,
+.gear-sub {
+  transition: font-weight 0.9s cubic-bezier(0.22, 1, 0.36, 1), font-stretch 0.9s cubic-bezier(0.22, 1, 0.36, 1), color 0.4s;
+}
+.ro-unit {
+  margin-top: 0.14em;
+  font-size: max(14px, 0.16em);
+  color: var(--ink-3);
+  font-weight: 400;
+  font-stretch: 110%;
+}
+
+[data-mode="street"] .ro .num { font-weight: 250; font-stretch: 120%; }
+[data-mode="race"] .ro .num { font-weight: 780; font-stretch: 78%; }
+
+[data-mode="street"] .ro-rpm .num { font-weight: 300; }
+.ro-rpm .num { color: color-mix(in oklab, var(--ink), var(--redline) calc(var(--red) * 100%)); }
+
+.gear-box { display: flex; align-items: flex-start; }
+.gear-main { line-height: 0.86; }
+.gear-sub { font-size: 0.36em; color: var(--accent); margin-left: 0.08em; margin-top: 0.04em; }
+
+[data-mode="street"] .gear-main { font-weight: 360; font-stretch: 112%; }
+[data-mode="race"] .gear-main {
+  font-weight: 840;
+  font-stretch: 72%;
+  color: color-mix(in oklab, var(--ink), var(--redline) calc(var(--red) * 100%));
+}
+.booting .gear-main { color: var(--ink-2); }
+
+/* ------------------------------------------------------------------
+   Race: rising wedge tachometer
+------------------------------------------------------------------- */
+.wedge-wrap {
+  position: absolute;
+  left: 380px;
+  top: 6px;
+  width: 840px;
+  padding-top: 46px;
+}
+.wedge svg { display: block; width: 100%; overflow: visible; }
+
+.seg {
+  fill: var(--ink);
+  opacity: 0.075;
+  transition: opacity 0.28s ease-out;
+}
+.seg.warn { fill: var(--accent); opacity: 0.12; }
+.seg.red { fill: var(--redline); opacity: 0.22; }
+.seg.lit { opacity: 1; transition-duration: 0.03s; }
+.seg.base.lit { fill: color-mix(in oklab, var(--ink), var(--redline) calc(var(--red) * 65%)); }
+
+.wedge-tip {
+  --tip: color-mix(in oklab, var(--accent), var(--redline) calc(var(--red) * 100%));
+  opacity: 0;
+  mix-blend-mode: screen;
+}
+.wedge-tick { stroke: var(--ink-3); stroke-width: 2; }
+.wedge-num { fill: var(--ink-2); font-size: 28px; font-weight: 500; font-stretch: 90%; }
+.red .wedge-num { fill: var(--redline); }
+.red .wedge-tick { stroke: var(--redline); }
+
+.shift-leds {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  translate: -50% 0;
+  display: flex;
+  gap: 14px;
+}
+.shift-leds span {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.05);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08);
+  transition: background 0.2s, box-shadow 0.2s;
+}
+.shift-leds span.on { transition-duration: 0.02s; }
+.shift-leds .g.on { background: var(--go); box-shadow: 0 0 14px var(--go); }
+.shift-leds .y.on { background: var(--accent); box-shadow: 0 0 14px var(--accent); }
+.shift-leds .r.on { background: var(--redline); box-shadow: 0 0 16px var(--redline); }
+.shift-leds.flash span { background: var(--redline); box-shadow: 0 0 18px var(--redline); transition: none; }
+.shift-leds.flash.blink span { background: rgb(255 59 48 / 0.18); box-shadow: none; }
+
+/* ---- race side panels ---- */
+.r-panel { position: absolute; width: 300px; display: flex; flex-direction: column; }
+.r-k { font-size: 15px; color: var(--ink-3); font-stretch: 100%; }
+.r-v { font-size: 34px; font-weight: 640; font-stretch: 84%; line-height: 1.05; color: var(--ink); }
+.r-v small { font-size: 15px; font-weight: 400; color: var(--ink-3); margin-left: 6px; font-stretch: 100%; }
+.r-m { font-size: 20px; font-weight: 560; font-stretch: 88%; color: var(--ink); }
+.r-sub { font-size: 14px; color: var(--ink-3); }
+
+.r-lap { left: 44px; top: 30px; gap: 6px; }
+.r-pos { display: flex; align-items: baseline; gap: 14px; }
+.r-pos .pos { font-size: 68px; font-weight: 820; font-stretch: 74%; line-height: 0.95; color: var(--accent); }
+.r-pos .lapn { font-size: 20px; color: var(--ink-2); font-stretch: 100%; }
+.r-cur { font-size: 46px; font-weight: 600; font-stretch: 82%; line-height: 1.05; }
+.r-delta { display: flex; align-items: baseline; gap: 10px; font-size: 26px; font-weight: 700; font-stretch: 84%; color: var(--ink-3); }
+.r-delta small { font-size: 14px; font-weight: 400; color: var(--ink-3); }
+.r-delta[data-state="faster"] { color: var(--go); }
+.r-delta[data-state="slower"] { color: var(--redline); }
+.r-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 10px; }
+.r-pair > div { display: flex; flex-direction: column; gap: 2px; }
+.r-t { font-size: 20px; font-weight: 520; font-stretch: 88%; color: var(--ink-2); }
+
+.r-power { left: 44px; top: 340px; gap: 16px; }
+.r-twin { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.r-twin > div { display: flex; flex-direction: column; gap: 2px; }
+.r-meter { display: grid; grid-template-columns: 1fr auto; align-items: baseline; row-gap: 7px; }
+
+.bar { grid-column: 1 / -1; position: relative; display: block; height: 3px; background: var(--ink-4); border-radius: 2px; overflow: hidden; }
+.bar b { display: block; height: 100%; background: var(--accent); transform-origin: left; transform: scaleX(0); transition: transform 0.15s linear; }
+.bar.boost::after { content: ""; position: absolute; left: var(--zero); top: -2px; bottom: -2px; width: 2px; background: var(--ink-2); }
+
+/* tyres */
+.r-tyres { position: absolute; left: 1250px; top: 26px; width: 300px; height: 270px; }
+.r-tyres svg { position: absolute; left: 45px; top: 0; width: 210px; height: 245px; overflow: visible; }
+.chassis { fill: rgb(255 255 255 / 0.025); stroke: rgb(255 255 255 / 0.16); stroke-width: 1.5; }
+.chassis-glass { fill: rgb(255 255 255 / 0.05); }
+.tyre { fill: var(--c, #3a3a3a); transition: fill 0.4s; }
+.tyre-ring { fill: none; stroke: transparent; stroke-width: 3; transition: stroke 0.15s; }
+.tyre-ring[data-state="edge"] { stroke: rgb(255 184 0 / 0.75); }
+.tyre-ring[data-state="lost"] { stroke: var(--redline); }
+.susp-track { fill: var(--ink-4); }
+.susp { fill: var(--ink-2); transform-box: fill-box; transform-origin: 50% 100%; transition: transform 0.08s linear; }
+.tyre-t { position: absolute; width: 44px; font-size: 22px; font-weight: 600; font-stretch: 86%; color: var(--ink); }
+.tyre-t-FL { left: 0; top: 28px; }
+.tyre-t-RL { left: 0; top: 160px; }
+.tyre-t-FR { right: 0; top: 28px; text-align: right; }
+.tyre-t-RR { right: 0; top: 160px; text-align: right; }
+
+/* g-meter */
+.r-g { position: absolute; left: 1250px; top: 330px; width: 310px; display: flex; align-items: center; gap: 18px; }
+.r-g svg { width: 190px; height: 190px; overflow: visible; }
+.g-ring { fill: none; stroke: rgb(255 255 255 / 0.16); stroke-width: 1.5; }
+.g-ring.faint { stroke: rgb(255 255 255 / 0.08); stroke-dasharray: 3 5; }
+.g-cross { stroke: rgb(255 255 255 / 0.08); stroke-width: 1; }
+.g-lbl { fill: var(--ink-3); font-size: 11px; }
+.g-trail { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; opacity: 0.35; }
+.g-dot { fill: var(--accent); filter: drop-shadow(0 0 6px var(--accent)); }
+.g-vals { display: flex; flex-direction: column; gap: 14px; }
+.g-vals > div { display: flex; flex-direction: column; gap: 2px; }
+
+/* driver inputs around the gear */
+.inputs { position: absolute; inset: 0; }
+.pedal-bars { position: absolute; top: 226px; display: flex; gap: 8px; }
+.pedal-bars.left { left: 612px; }
+.pedal-bars.right { left: 990px; }
+.vbar { display: block; width: 10px; height: 180px; border-radius: 5px; background: var(--ink-4); overflow: hidden; }
+.vbar b { display: block; height: 100%; border-radius: inherit; transform-origin: 50% 100%; transform: scaleY(0); }
+.vbar.gas b { background: var(--go); }
+.vbar.brake b { background: var(--redline); }
+.steer { position: absolute; left: 650px; top: 540px; width: 300px; height: 20px; }
+.steer-track { position: absolute; left: 0; right: 0; top: 9px; height: 2px; background: var(--ink-4); }
+.steer-track::after { content: ""; position: absolute; left: 50%; top: -4px; width: 2px; height: 10px; background: var(--ink-3); }
+.steer-mark { position: absolute; left: 144px; top: 2px; width: 12px; height: 16px; border-radius: 3px; background: var(--accent); }
+.hb { position: absolute; left: 50%; top: 22px; translate: -50% 0; font-size: 13px; color: var(--redline); opacity: 0; transition: opacity 0.15s; }
+.hb.on { opacity: 1; }
+
+/* data source badge */
+.source {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: 12px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14);
+  color: var(--ink-2);
+  font-size: 13px;
+}
+.source::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--ink-3); }
+.source.live { color: var(--go); }
+.source.live::before { background: var(--go); box-shadow: 0 0 8px var(--go); }
+.controls.is-live { grid-template-columns: 1fr; }
+.bar.clutch b { background: var(--ink-2); transition: none; }
+.gear-main.alt { color: var(--accent); }
+
+/* ------------------------------------------------------------------
+   Tell-tales
+------------------------------------------------------------------- */
+.telltales { display: flex; gap: 18px; }
+.lamp { width: 34px; height: 34px; display: grid; place-items: center; }
+.lamp svg {
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: rgb(236 234 228 / 0.1);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: stroke 0.35s, filter 0.35s;
+}
+.lamp-text { fill: rgb(236 234 228 / 0.1); stroke: none; font-size: 5.6px; font-weight: 800; font-stretch: 90%; transition: fill 0.35s; }
+.lamp.on svg { stroke: #ffb020; filter: drop-shadow(0 0 5px rgb(255 176 32 / 0.6)); transition-duration: 0.05s; }
+.lamp.on .lamp-text { fill: #ffb020; }
+.lamp-park.on svg, .lamp-battery.on svg, .lamp-engine.on svg { stroke: var(--redline); filter: drop-shadow(0 0 5px rgb(255 59 48 / 0.6)); }
+.lamp-engine.on svg { stroke: #ffb020; filter: drop-shadow(0 0 5px rgb(255 176 32 / 0.6)); }
+.lamp.active { animation: lamp-pulse 0.14s steps(2, jump-none) infinite alternate; }
+@keyframes lamp-pulse { from { opacity: 1; } to { opacity: 0.45; } }
+
+/* ------------------------------------------------------------------
+   Controls under the cluster
+------------------------------------------------------------------- */
+.controls {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 16px;
+  max-width: 1200px;
+  width: 100%;
+  margin: 0 auto;
+}
+.controls-mid { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+
+button { font-family: inherit; cursor: pointer; }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+.mode-switch {
+  display: inline-flex;
+  padding: 4px;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12);
+}
+.mode-switch button {
+  position: relative;
+  width: 124px;
+  height: 44px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--ink-2);
+  font-size: 16px;
+  font-weight: 600;
+  font-stretch: 108%;
+}
+.mode-switch button:disabled { cursor: default; color: var(--ink-3); }
+.mode-switch button.on { color: #000; }
+.mode-switch .thumb { position: absolute; inset: 0; border-radius: inherit; background: var(--accent); }
+.mode-switch .label { position: relative; }
+
+.hint { margin: 0; font-size: 14px; color: var(--ink-3); min-height: 22px; }
+kbd {
+  font-family: inherit;
+  font-size: 12px;
+  color: var(--ink-2);
+  padding: 1px 7px;
+  border-radius: 5px;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.2);
+}
+
+.replay {
+  border: 0;
+  background: none;
+  color: var(--ink-3);
+  font-size: 14px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  transition: color 0.2s;
+}
+.replay:hover { color: var(--ink); }
+
+.pedal {
+  justify-self: start;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 64px;
+  min-width: 168px;
+  padding: 0 20px 0 14px;
+  border: 0;
+  border-radius: 16px;
+  background: rgb(255 255 255 / 0.04);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
+  color: var(--ink-2);
+  font-size: 16px;
+  font-weight: 600;
+  font-stretch: 108%;
+  user-select: none;
+  touch-action: none;
+  transition: background 0.15s, color 0.15s, transform 0.15s;
+}
+.pedal-throttle { justify-self: end; flex-direction: row-reverse; padding: 0 14px 0 20px; }
+.pedal:active { background: rgb(255 255 255 / 0.1); color: var(--ink); transform: scale(0.98); }
+.pedal-grip {
+  width: 26px;
+  height: 40px;
+  border-radius: 6px;
+  background: repeating-linear-gradient(180deg, rgb(255 255 255 / 0.22) 0 2px, transparent 2px 6px);
+}
+.pedal-brake:active .pedal-grip { background: repeating-linear-gradient(180deg, var(--redline) 0 2px, transparent 2px 6px); }
+.pedal-throttle:active .pedal-grip { background: repeating-linear-gradient(180deg, var(--accent) 0 2px, transparent 2px 6px); }
+
+@media (max-width: 720px) {
+  .controls { grid-template-columns: 1fr 1fr; }
+  .controls-mid { grid-column: 1 / -1; order: -1; }
+  .pedal { min-width: 0; width: 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheen { display: none; }
+  /* no flashing: redline holds a steady red, the strike is a soft fade */
+  .seg, .tick { transition: none; }
+}
