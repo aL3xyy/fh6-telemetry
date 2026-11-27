@@ -2,7 +2,13 @@
 
 A telemetry application for Forza Horizon 6, written in Go.
 
-![Telemetry HUD](docs/hud.png)
+**Street mode**
+
+![Street mode](docs/hud-street.png)
+
+**Race mode**
+
+![Race mode](docs/hud-race.png)
 
 ## Overview
 
@@ -56,4 +62,10 @@ Without the game running, the HUD runs a built-in simulator (W/S to drive, A/D t
 
 ## Status
 
-Work in progress.
+Work in progress. This is **v1**.
+
+**Coming in v2:**
+
+* Bug fixes
+* Additional features
+* A dedicated standalone executable, so you can run it without installing Go
