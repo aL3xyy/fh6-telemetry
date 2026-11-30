@@ -16,21 +16,15 @@ FH6 Telemetry is a project focused on extracting and displaying real-time vehicl
 
 Built with Go, the project aims to keep the telemetry pipeline efficient and straightforward while providing a foundation for future extensions.
 
-The current implementation runs in the terminal, with the telemetry interface designed and ready for integration. Development is focused on establishing communication with the game, parsing incoming telemetry data, and connecting the data stream to the existing display.
+The Go server receives the game's UDP telemetry, decodes each packet, and streams it live to a dashboard in the browser.
 
 ## Current Progress
 
-* Terminal-based telemetry interface
-* Telemetry display design completed
-* Data integration and packet parsing pending
-* Standalone Windows executable planned
-
-## Roadmap
-
-* Integrate the game's telemetry data stream
-* Parse and process incoming telemetry packets
-* Display live vehicle data
-* Build a standalone Windows executable
+* [x] Receive the game's UDP telemetry stream, skipping packets that are too short or fail to decode
+* [x] Parse each 324-byte packet into an 88-field Go struct
+* [x] Stream new packets to the browser over Server-Sent Events, up to 60 times per second
+* [x] Display live vehicle data in a browser HUD with Street and Race modes
+* [ ] Build a standalone Windows executable
 
 ## How it works
 
